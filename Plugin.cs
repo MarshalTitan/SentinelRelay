@@ -314,9 +314,9 @@ public sealed partial class Plugin : IDalamudPlugin
         var channelId = input.ChannelId.Trim();
         var userId = input.AuthorizedUserId.Trim();
         if (!DiscordSnowflake.IsValid(channelId))
-            return new WebhookConfigurationResult(false, "Relay Channel ID must be a 17-20 digit Discord ID.");
+            return new WebhookConfigurationResult(false, "Relay Channel ID must be a 17–20 digit Discord ID.");
         if (!DiscordSnowflake.IsValid(userId))
-            return new WebhookConfigurationResult(false, "Authorized Discord User ID must be a 17-20 digit Discord ID.");
+            return new WebhookConfigurationResult(false, "Authorized Discord User ID must be a 17–20 digit Discord ID.");
 
         var newToken = input.BotToken.Trim();
         if (newToken.Length > 0 && !IsPlausibleBotToken(newToken))
