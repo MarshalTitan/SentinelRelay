@@ -169,6 +169,7 @@ public sealed class MainWindow : Window, IDisposable
     private readonly Action requestModernCollapse;
     private readonly Action requestModernClose;
     private readonly Action<SentinelModernIconDrawContext> drawModernPluginIcon;
+    private SentinelWindowOpacity Opacity => new(configuration.WindowOpacity, value => configuration.WindowOpacity = value, save);
     private readonly Action drawWebhookUrlInput;
     private readonly Action drawKeywordUserIdInput;
     private readonly Action drawBotTokenInput;
@@ -254,7 +255,8 @@ public sealed class MainWindow : Window, IDisposable
         selectModernPrimaryPage = SelectModernPrimaryPage;
         requestModernCollapse = RequestModernCollapse;
         requestModernClose = RequestModernClose;
-        drawModernPluginIcon = DrawModernPluginIcon;
+        var crest = new SentinelPluginCrest(Plugin.TextureProvider, Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "assets", "icon.png"));
+        drawModernPluginIcon = context => crest.Draw(context, DrawModernPluginIcon);
         drawWebhookUrlInput = DrawWebhookUrlInput;
         drawKeywordUserIdInput = DrawKeywordUserIdInput;
         drawBotTokenInput = DrawBotTokenInput;
@@ -275,11 +277,12 @@ public sealed class MainWindow : Window, IDisposable
         modernThemeActive = SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme())
                             == SentinelThemeKind.Modern;
 
+        SentinelWindowOpacity.Prepare(configuration.WindowOpacity, modernThemeActive);
         if (modernThemeActive)
         {
             Flags = SentinelModernWindowChrome.UseCustomHeader(classicWindowFlags);
             modernStyle.PushAppShell(ImGuiHelpers.GlobalScale);
-            var headerHeight = SentinelModernAppLayoutOptions.Default.HeaderHeight;
+            var headerHeight = SentinelModernAppLayoutOptions.Compact.HeaderHeight;
             var shellMinimum = SentinelModernAppLayout.MinimumWindowSize(
                 1f,
                 hasSecondarySidebar: false,
@@ -360,6 +363,7 @@ public sealed class MainWindow : Window, IDisposable
             return;
         }
 
+        Opacity.DrawClassic(ImGuiHelpers.GlobalScale);
         DrawClassicShell(identity, profile);
     }
 
@@ -412,6 +416,9 @@ public sealed class MainWindow : Window, IDisposable
             themeState.SelectedPage.ToString())
         {
             DrawPluginIcon = drawModernPluginIcon,
+            WindowOpacity = Opacity,
+            CanvasOpacity = SentinelWindowOpacity.Normalize(configuration.WindowOpacity),
+            Layout = SentinelModernAppLayoutOptions.Compact,
             Scale = ImGuiHelpers.GlobalScale,
             Status = GetModernStatus(identity, profile),
             DeltaTime = ImGui.GetIO().DeltaTime,
@@ -1250,7 +1257,7 @@ public sealed class MainWindow : Window, IDisposable
             configuration.ModernExpandedHeight = modernFrameWindowSize.Y / scale;
             pendingModernSize = new Vector2(
                 MathF.Max(ClassicMinimumWindowSize.X, configuration.ModernExpandedWidth),
-                SentinelModernAppLayoutOptions.Default.HeaderHeight);
+                SentinelModernAppLayoutOptions.Compact.HeaderHeight);
         }
 
         configuration.ModernWindowCollapsed = !configuration.ModernWindowCollapsed;
