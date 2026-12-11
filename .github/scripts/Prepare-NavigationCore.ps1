@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $pin = Get-Content -LiteralPath (Join-Path $root 'sentinelcore-packages.json') -Raw | ConvertFrom-Json
-if ($pin.version -ne '0.4.1.3' -or $pin.commit -ne '0d59460cc592f1589600e11e4e9e04478667b629') { throw 'Unexpected navigation UI dependency pin' }
-$destination = Join-Path $root '.packages/SentinelCore/v0.4.1.3'
+if ($pin.version -ne '0.4.1.6' -or $pin.commit -ne '2d2ab5eba33542946fd315369ddde90f478c93ec') { throw 'Unexpected navigation UI dependency pin' }
+$destination = Join-Path $root '.packages/SentinelCore/v0.4.1.6'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 foreach ($package in $pin.packages) {
     $file = Join-Path $destination $package.file
