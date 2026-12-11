@@ -169,6 +169,7 @@ public sealed class MainWindow : Window, IDisposable
     private readonly Action requestModernCollapse;
     private readonly Action requestModernClose;
     private readonly Action<SentinelModernIconDrawContext> drawModernPluginIcon;
+    private SentinelWindowOpacity.ForegroundScope classicOpacity;
     private SentinelWindowOpacity Opacity => new(configuration.WindowOpacity, value => configuration.WindowOpacity = value, save);
     private readonly Action drawWebhookUrlInput;
     private readonly Action drawKeywordUserIdInput;
@@ -318,10 +319,16 @@ public sealed class MainWindow : Window, IDisposable
                 MinimumSize = ClassicMinimumWindowSize,
                 MaximumSize = ClassicMaximumWindowSize,
             };
+            classicOpacity = SentinelWindowOpacity.PushForeground(configuration.WindowOpacity);
         }
     }
 
-    public override void PostDraw() => modernStyle.Pop();
+    public override void PostDraw()
+    {
+        classicOpacity.Dispose();
+        classicOpacity = default;
+        modernStyle.Pop();
+    }
 
     public void Dispose()
     {
@@ -1330,7 +1337,7 @@ public sealed class MainWindow : Window, IDisposable
             var size = ImGui.CalcTextSize(glyph);
             drawList.AddText(
                 minimum + (((maximum - minimum) - size) * 0.5f),
-                ImGui.ColorConvertFloat4ToU32(colour),
+                ImGui.GetColorU32(colour),
                 glyph);
         }
         finally
