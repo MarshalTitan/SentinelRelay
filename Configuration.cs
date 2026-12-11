@@ -16,6 +16,8 @@ public sealed class Configuration : IPluginConfiguration
     public int ConfigurationTheme { get; set; } = ClassicTheme;
 
     // Custom Modern header state. Classic keeps Dalamud's native window behavior.
+    public float WindowOpacity { get; set; } = 1f;
+
     public bool ModernWindowCollapsed { get; set; }
 
     public float ModernExpandedWidth { get; set; }
