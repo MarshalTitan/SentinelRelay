@@ -3,16 +3,16 @@ using SentinelRelay.Models;
 
 namespace SentinelRelay;
 
-public sealed class Configuration : IPluginConfiguration
+public sealed partial class Configuration : IPluginConfiguration
 {
     public const int CurrentVersion = 5;
     public const int ClassicTheme = 0;
     public const int SentinelModernTheme = 1;
+    public const int ObsidianTheme = 2;
 
     public int Version { get; set; } = CurrentVersion;
 
-    // Global presentation preference. Existing configurations are explicitly
-    // migrated to Classic; users opt into Sentinel Modern from /srelay.
+    // Keep Classic as the legacy deserialization fallback. Only a fresh install opts into Obsidian.
     public int ConfigurationTheme { get; set; } = ClassicTheme;
 
     // Custom Modern header state. Classic keeps Dalamud's native window behavior.
@@ -39,7 +39,7 @@ public sealed class Configuration : IPluginConfiguration
             changed = true;
         }
 
-        if (ConfigurationTheme is not ClassicTheme and not SentinelModernTheme)
+        if (ConfigurationTheme is not ClassicTheme and not SentinelModernTheme and not ObsidianTheme)
         {
             ConfigurationTheme = ClassicTheme;
             changed = true;

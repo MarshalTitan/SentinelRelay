@@ -20,6 +20,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("pause blocks forwarding and resume restores it", Sync(PauseResumeWorks)),
     ("character profiles keep independent webhook routes", Sync(CharacterProfilesAreIsolated)),
     ("configuration selects the correct character profile", Sync(ConfigurationSelectsCharacterProfile)),
+    ("supported themes survive reload", Sync(SavedThemesSurviveReload)),
     ("legacy configuration migrates explicitly to Classic", Sync(LegacyThemeMigrationIsSafe)),
     ("invalid configuration theme normalizes to Classic", Sync(InvalidThemeNormalizesSafely)),
     ("Modern status identifies disconnected state", Sync(ModernStatusIdentifiesDisconnected)),
@@ -207,6 +208,16 @@ static void ConfigurationSelectsCharacterProfile()
     Assert(selectedFirst.ProtectedWebhookUrl == "protected-one", "first webhook route changed");
     Assert(selectedSecond.ProtectedWebhookUrl == "protected-two", "second webhook route changed");
     Assert(!selectedSecond.EnabledInboundChannels.Contains(RelayChatType.FreeCompany), "first filter leaked to second profile");
+}
+
+static void SavedThemesSurviveReload()
+{
+    foreach (var theme in new[] { Configuration.ClassicTheme, Configuration.SentinelModernTheme, Configuration.ObsidianTheme })
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new Configuration { ConfigurationTheme = theme });
+        var config = System.Text.Json.JsonSerializer.Deserialize<Configuration>(json)!;
+        Assert(!config.NormalizeAndMigrate() && config.ConfigurationTheme == theme, $"Theme {theme} changed during reload.");
+    }
 }
 
 static void LegacyThemeMigrationIsSafe()
