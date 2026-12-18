@@ -1,3 +1,7 @@
+# Sentinel Relay 0.5.0.17
+
+New installations open in Modern 3 Obsidian. Use Theme to adjust the text size, sidebar or motion, or select Modern 2 or Classic. Existing preferences, per-character filters, protected credentials and relay permissions remain unchanged. This release stays on the stable 0.5 line.
+
 # Navigation polish - 0.5.0.12
 
 Mouse activation now clears rounded focus/hover decoration after pointer exit; keyboard/controller focus keeps its visible cue. Native focus and button callbacks are unchanged.

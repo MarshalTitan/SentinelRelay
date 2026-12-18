@@ -64,7 +64,8 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public Plugin()
     {
-        Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration { ConfigurationTheme = Configuration.ObsidianTheme };
+        Configuration.Design ??= new();
         var configurationMigrated = Configuration.NormalizeAndMigrate();
         characterContext = new CharacterContextService(PlayerState);
         webhookRelay = new WebhookRelayClient(Log);
@@ -144,8 +145,8 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void SetConfigurationTheme(int theme)
     {
-        Configuration.ConfigurationTheme = theme is Configuration.SentinelModernTheme
-            ? Configuration.SentinelModernTheme
+        Configuration.ConfigurationTheme = theme is Configuration.SentinelModernTheme or Configuration.ObsidianTheme
+            ? theme
             : Configuration.ClassicTheme;
         SaveConfiguration();
     }

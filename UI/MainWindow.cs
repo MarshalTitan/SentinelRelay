@@ -11,7 +11,7 @@ using SentinelRelay.Services;
 
 namespace SentinelRelay.UI;
 
-public sealed class MainWindow : Window, IDisposable
+public sealed partial class MainWindow : Window, IDisposable
 {
     private enum ConfigurationPage
     {
@@ -24,7 +24,6 @@ public sealed class MainWindow : Window, IDisposable
         Debug,
     }
 
-    private static readonly string[] ConfigurationThemes = ["Classic", "Sentinel Modern"];
     private static readonly SentinelModernNavItem[] ModernPrimaryNavigation =
     [
         new(nameof(ConfigurationPage.General), null, "Connection and general status")
@@ -244,6 +243,9 @@ public sealed class MainWindow : Window, IDisposable
         this.getConfigurationTheme = getConfigurationTheme;
         this.setConfigurationTheme = setConfigurationTheme;
         this.configuration = configuration;
+        Fonts = new ObsidianFonts(pluginInterface);
+        selectObsidianPage = SelectObsidianPage;
+        drawObsidianPage = DrawObsidianPage;
         this.save = save;
         themeState = new SentinelThemeState<ConfigurationPage>(
             ConfigurationPage.General,
@@ -273,14 +275,20 @@ public sealed class MainWindow : Window, IDisposable
 
     public override void PreDraw()
     {
-        modernThemeActive = SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme())
-                            == SentinelThemeKind.Modern;
+        var theme = SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme());
+        obsidian = theme == SentinelThemeKind.Obsidian;
+        modernThemeActive = obsidian || theme == SentinelThemeKind.Modern;
 
         SentinelWindowOpacity.Prepare(configuration.WindowOpacity, modernThemeActive);
         if (modernThemeActive)
         {
             Flags = SentinelModernWindowChrome.UseCustomHeader(classicWindowFlags);
             modernStyle.PushAppShell(ImGuiHelpers.GlobalScale);
+            if (obsidian)
+            {
+                Flags |= ImGuiWindowFlags.NoBackground;
+                obsidianStyle = ObsidianStyle.Push(configuration.Design, Fonts);
+            }
             var headerHeight = SentinelModernAppLayoutOptions.Compact.HeaderHeight;
             var shellMinimum = SentinelModernAppLayout.MinimumWindowSize(
                 1f,
@@ -324,11 +332,14 @@ public sealed class MainWindow : Window, IDisposable
     {
         classicOpacity.Dispose();
         classicOpacity = default;
+        obsidianStyle.Dispose();
+        obsidianStyle = default;
         modernStyle.Pop();
     }
 
     public void Dispose()
     {
+        Fonts.Dispose();
         modernStyle.Dispose();
         modernShellState.Dispose();
     }
@@ -364,7 +375,10 @@ public sealed class MainWindow : Window, IDisposable
         if (modernThemeActive)
         {
             modernFrameWindowSize = ImGui.GetWindowSize();
-            DrawModernShell(identity, profile);
+            if (obsidian)
+                DrawObsidianShell();
+            else
+                DrawModernShell(identity, profile);
             return;
         }
 
@@ -433,7 +447,8 @@ public sealed class MainWindow : Window, IDisposable
             EnableWindowDragging = true,
             RequestCollapse = requestModernCollapse,
             CollapseTooltip = configuration.ModernWindowCollapsed ? "Expand" : "Minimize",
-            IsCollapsed = configuration.ModernWindowCollapsed,            RequestClose = requestModernClose,
+            IsCollapsed = configuration.ModernWindowCollapsed,
+            RequestClose = requestModernClose,
         };
 
         SentinelModernAppShell.Draw(
@@ -544,7 +559,7 @@ public sealed class MainWindow : Window, IDisposable
             case ConfigurationPage.Keywords: DrawKeywords(drawingIdentity, drawingProfile); break;
             case ConfigurationPage.DiscordWebhook: DrawWebhook(drawingIdentity, drawingProfile); break;
             case ConfigurationPage.DiscordReplies: DrawDiscordReplies(drawingIdentity, drawingProfile); break;
-            case ConfigurationPage.Theme: break;
+            case ConfigurationPage.Theme: DrawThemeSelector(); break;
             case ConfigurationPage.Debug: DrawDebug(drawingIdentity, drawingProfile); break;
         }
     }
@@ -582,6 +597,12 @@ public sealed class MainWindow : Window, IDisposable
 
     private void DrawGeneral(CharacterIdentity? identity, CharacterProfile? profile)
     {
+        if (obsidian)
+        {
+            DrawGeneralDetails(identity, profile, includeDescription: true);
+            return;
+        }
+
         if (modernThemeActive)
         {
             using var card = SentinelModernGlassCard.Begin(
@@ -589,7 +610,7 @@ public sealed class MainWindow : Window, IDisposable
                 new SentinelModernGlassCardOptions
                 {
                     Size = new Vector2(0f, 210f),
-                    Accent = SentinelModernPalette.Accent,
+                    Accent = SentinelThemePalette.Accent,
                     AccentStrength = 0.12f,
                     Elevated = true,
                 },
@@ -609,11 +630,16 @@ public sealed class MainWindow : Window, IDisposable
         CharacterProfile? profile,
         bool includeDescription)
     {
-        ImGui.TextUnformatted($"Character: {identity?.CharacterName ?? "Not logged in"}");
-        ImGui.TextUnformatted($"Home world: {identity?.HomeWorld ?? "—"}");
-        ImGui.TextUnformatted($"Discord webhook: {WebhookEndpoint.Mask(getWebhookEndpoint())}");
-        ImGui.TextUnformatted($"Enabled chats: {profile?.EnabledInboundChannels.Count ?? 0}");
-        ImGui.TextUnformatted($"Plugin version: {typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "unknown"}");
+        if (obsidian)
+            DrawConnectionSummary();
+        else
+        {
+            ImGui.TextUnformatted($"Character: {identity?.CharacterName ?? "Not logged in"}");
+            ImGui.TextUnformatted($"Home world: {identity?.HomeWorld ?? "—"}");
+            ImGui.TextUnformatted($"Discord webhook: {WebhookEndpoint.Mask(getWebhookEndpoint())}");
+            ImGui.TextUnformatted($"Enabled chats: {profile?.EnabledInboundChannels.Count ?? 0}");
+            ImGui.TextUnformatted($"Plugin version: {typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "unknown"}");
+        }
         ImGui.Spacing();
 
         if (profile is null)
@@ -626,10 +652,10 @@ public sealed class MainWindow : Window, IDisposable
         {
             ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f),
                 "RELAY PAUSED — webhook delivery and Discord replies are stopped.");
-            if (ImGui.Button("Resume Relay"))
+            if (!obsidian && ImGui.Button("Resume Relay"))
                 setPaused(false);
         }
-        else if (ImGui.Button("Pause Relay"))
+        else if (!obsidian && ImGui.Button("Pause Relay"))
         {
             setPaused(true);
         }
@@ -644,10 +670,10 @@ public sealed class MainWindow : Window, IDisposable
     private void DrawThemeSelector()
     {
         var selectedTheme = (int)SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme());
-        ImGui.SetNextItemWidth(220f * ImGuiHelpers.GlobalScale);
-        if (ImGui.Combo("Configuration theme", ref selectedTheme, ConfigurationThemes, ConfigurationThemes.Length))
+        if (ObsidianStyle.SelectTheme(ref selectedTheme))
             SelectTheme((SentinelThemeKind)selectedTheme);
-        ImGui.TextDisabled("Existing configurations remain on Classic until Sentinel Modern is selected.");
+        if (obsidian)
+            DrawObsidianSettings();
     }
 
     private void SelectTheme(SentinelThemeKind theme)
@@ -715,7 +741,7 @@ public sealed class MainWindow : Window, IDisposable
         var flags = defaultOpen ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
         if (!OpenSection(title, flags))
             return;
-        var columns = channels.Count > 8 ? 2 : 1;
+        var columns = channels.Count > 8 ? ChannelColumns() : 1;
         if (!ImGui.BeginTable($"reply-channels-{title}", columns))
             return;
         foreach (var item in channels)
@@ -761,7 +787,7 @@ public sealed class MainWindow : Window, IDisposable
         var flags = defaultOpen ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
         if (!OpenSection(title, flags))
             return;
-        var columns = channels.Count > 8 ? 2 : 1;
+        var columns = channels.Count > 8 ? ChannelColumns() : 1;
         if (!ImGui.BeginTable($"channels-{title}", columns))
             return;
         foreach (var channel in channels)
@@ -800,7 +826,7 @@ public sealed class MainWindow : Window, IDisposable
                 "Character-specific Discord destination; the saved secret remains hidden.",
                 drawWebhookUrlInput,
                 controlWidth: 280f,
-                scale: ImGuiHelpers.GlobalScale);
+                scale: UiScale);
         }
         else
         {
@@ -819,7 +845,7 @@ public sealed class MainWindow : Window, IDisposable
             if (result.Success)
                 webhookInput = string.Empty;
         }
-        ImGui.SameLine();
+        ContinueRowIfFits("Test Webhook");
         if (endpoint is null)
             ImGui.BeginDisabled();
         if (ImGui.Button("Test Webhook"))
@@ -828,7 +854,7 @@ public sealed class MainWindow : Window, IDisposable
             webhookFeedback = queued ? "Test queued; watch the Discord channel." : "The test could not be queued.";
             webhookFeedbackIsError = !queued;
         }
-        ImGui.SameLine();
+        ContinueRowIfFits("Remove Webhook");
         if (ImGui.Button("Remove Webhook"))
         {
             removeWebhook();
@@ -843,7 +869,7 @@ public sealed class MainWindow : Window, IDisposable
         {
             var color = webhookFeedbackIsError
                 ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-                : new Vector4(0.35f, 0.85f, 1f, 1f);
+                : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
             ImGui.TextColored(color, webhookFeedback);
         }
 
@@ -878,7 +904,7 @@ public sealed class MainWindow : Window, IDisposable
                 "Optional user mention for forwarded incoming tells and matching keyword rules that allow pings.",
                 drawKeywordUserIdInput,
                 controlWidth: 220f,
-                scale: ImGuiHelpers.GlobalScale);
+                scale: UiScale);
         }
         else
         {
@@ -912,7 +938,7 @@ public sealed class MainWindow : Window, IDisposable
         {
             var color = keywordFeedbackIsError
                 ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-                : new Vector4(0.35f, 0.85f, 1f, 1f);
+                : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
             ImGui.TextColored(color, keywordFeedback);
         }
     }
@@ -922,7 +948,7 @@ public sealed class MainWindow : Window, IDisposable
         ImGui.TextUnformatted($"Discord Bot Credential: {(string.IsNullOrWhiteSpace(profile.ProtectedDiscordBotToken) ? "Not Configured" : "Configured (secret hidden)")}");
         if (modernThemeActive)
         {
-            var scale = ImGuiHelpers.GlobalScale;
+            var scale = UiScale;
             SentinelModernSettingsRow.Draw(
                 "SentinelRelay.BotToken",
                 "Discord bot token",
@@ -963,7 +989,7 @@ public sealed class MainWindow : Window, IDisposable
 
         if (ImGui.Button("Save Discord Connection"))
             SaveReplyConfiguration("Discord connection saved. Starting the reader establishes a fresh checkpoint so old messages cannot execute.");
-        ImGui.SameLine();
+        ContinueRowIfFits("Test Discord Reader");
         var hasBotCredential = !string.IsNullOrWhiteSpace(profile.ProtectedDiscordBotToken);
         if (!hasBotCredential)
             ImGui.BeginDisabled();
@@ -975,7 +1001,7 @@ public sealed class MainWindow : Window, IDisposable
                 : "Save a valid bot token and channel ID before testing.";
             replyFeedbackIsError = !started;
         }
-        ImGui.SameLine();
+        ContinueRowIfFits("Remove Bot Credential");
         if (ImGui.Button("Remove Bot Credential"))
         {
             removeDiscordBotCredential();
@@ -1028,7 +1054,7 @@ public sealed class MainWindow : Window, IDisposable
 
         var color = replyFeedbackIsError
             ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-            : new Vector4(0.35f, 0.85f, 1f, 1f);
+            : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
         ImGui.TextColored(color, replyFeedback);
     }
 
@@ -1040,12 +1066,12 @@ public sealed class MainWindow : Window, IDisposable
             return;
         }
 
-        ImGui.SetNextItemWidth(260);
+        ImGui.SetNextItemWidth(obsidian ? Math.Min(ImGui.GetContentRegionAvail().X, 260 * UiScale) : 260);
         ImGui.InputTextWithHint("##new-keyword", "Keyword", ref newKeyword, 80);
-        ImGui.SameLine();
-        ImGui.Checkbox("Whole word", ref newKeywordWholeWord);
-        ImGui.SameLine();
-        ImGui.Checkbox("Ping configured user", ref newKeywordPing);
+        ContinueRowIfFits("Whole word", 3);
+        ObsidianStyle.Checkbox("Whole word", ref newKeywordWholeWord);
+        ContinueRowIfFits("Ping configured user", 3);
+        ObsidianStyle.Checkbox("Ping configured user", ref newKeywordPing);
 
         if (!keywordChannelsInitialized)
         {
@@ -1054,7 +1080,7 @@ public sealed class MainWindow : Window, IDisposable
         }
         if (OpenSection("Channels for new keyword", ImGuiTreeNodeFlags.DefaultOpen))
         {
-            if (ImGui.BeginTable("keyword-channels", 2))
+            if (ImGui.BeginTable("keyword-channels", ChannelColumns()))
             {
                 foreach (var channel in ChannelPolicy.InboundChannels)
                 {
@@ -1091,7 +1117,7 @@ public sealed class MainWindow : Window, IDisposable
 
         if (identity is not null)
         {
-            ImGui.SameLine();
+            ContinueRowIfFits("Use My Character Name");
             if (ImGui.Button("Use My Character Name"))
                 newKeyword = identity.CharacterName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
                     ?? identity.CharacterName;
@@ -1114,9 +1140,9 @@ public sealed class MainWindow : Window, IDisposable
             ImGui.PopStyleVar();
             ImGui.SameLine();
             ImGui.TextUnformatted(rule.Keyword);
-            ImGui.SameLine();
+            if (!obsidian) ImGui.SameLine();
             ImGui.TextDisabled($"{(rule.WholeWord ? "whole word" : "contains")} | {rule.Channels.Count} channel(s) | {(rule.PingDiscordUser ? "highlight + ping" : "highlight")}");
-            ImGui.SameLine();
+            ContinueRowIfFits("Remove");
             if (ImGui.SmallButton("Remove"))
             {
                 profile.Keywords.Remove(rule);
@@ -1127,7 +1153,7 @@ public sealed class MainWindow : Window, IDisposable
             {
                 ImGui.Indent();
                 ImGui.TextDisabled("Channels");
-                if (ImGui.BeginTable("saved-keyword-channels", 2))
+                if (ImGui.BeginTable("saved-keyword-channels", ChannelColumns()))
                 {
                     foreach (var channel in ChannelPolicy.InboundChannels.Where(rule.Channels.Contains))
                     {
@@ -1186,7 +1212,7 @@ public sealed class MainWindow : Window, IDisposable
             chatCapture.RewardDiagnostics.Clear();
 
         var observations = chatCapture.RewardDiagnostics.Snapshot();
-        ImGui.SameLine();
+        if (!obsidian) ImGui.SameLine();
         ImGui.TextDisabled($"{observations.Count} observation(s), cleared on character switch or reload");
         foreach (var observation in observations.Reverse())
         {
@@ -1201,14 +1227,28 @@ public sealed class MainWindow : Window, IDisposable
         }
     }
 
+    private int ChannelColumns() => obsidian && ImGui.GetContentRegionAvail().X < 620 * UiScale ? 1 : 2;
+
+    private void ContinueRowIfFits(string next, float extraEm = 0)
+    {
+        var style = ImGui.GetStyle();
+        var end = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        var necessary = ImGui.CalcTextSize(next).X + 2 * style.FramePadding.X
+                        + style.ItemSpacing.X + extraEm * ImGui.GetFontSize();
+        if (!obsidian || end - ImGui.GetItemRectMax().X >= necessary)
+            ImGui.SameLine();
+    }
+
     private bool DrawBooleanControl(string id, string label, ref bool value)
-        => modernThemeActive
+        => obsidian && ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize(label).X + 75 * UiScale
+            ? ObsidianStyle.Checkbox($"{label}##{id}", ref value)
+            : modernThemeActive
             ? SentinelModernSwitch.Draw(
                 id,
                 label,
                 ref value,
                 modernShellState.Motion,
-                ImGuiHelpers.GlobalScale)
+                UiScale)
             : ImGui.Checkbox($"{label}##{id}", ref value);
 
     private bool OpenSection(string title, ImGuiTreeNodeFlags flags)
@@ -1297,7 +1337,7 @@ public sealed class MainWindow : Window, IDisposable
             context.DrawList,
             context.Minimum,
             context.Maximum,
-            SentinelModernPalette.Text);
+            SentinelThemePalette.Text);
 
     private static void DrawModernNavigationIcon(
         FontAwesomeIcon icon,

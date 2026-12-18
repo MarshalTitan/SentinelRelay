@@ -4,7 +4,7 @@ Sentinel Relay is a privacy-first **FFXIV ↔ Discord** chat relay for Dalamud. 
 
 Sentinel Relay sends directly to Discord and does not require a separately hosted relay service.
 
-The `0.5.0.5` release uses the shared **Sentinel Modern 2** application shell from SentinelCore UI 0.3.1. Modern uses one compact custom header, a slim icon rail, a unified full-bleed surface, responsive settings rows, stronger motion-aware ambience, and no repeated page headings or introductory blocks. Its minimize control retains the themed Sentinel header, matching S Rank Sentinel, instead of falling back to an unthemed native title bar. Discord connectivity inputs now live together on **Discord Webhook**, and the Theme destination uses the same action-dock theme switch as Sentinel HUD. Classic remains available and every relay, reply, reward, and screenshot behavior is unchanged.
+Fresh installations open in **Modern 3 Obsidian**. The Connection page shows queue capacity, reply reader status, the active character and a masked webhook. Existing installations retain their theme and per-character settings.
 
 > Enabling a chat type causes its sender and text to leave the local PC and be delivered to Discord. Other people represented in that chat may not expect off-platform forwarding. Every filter starts off; enable only what you need and keep relay channels private.
 
@@ -74,7 +74,7 @@ Version `0.5.0.5` is distributed through the live Sentinel catalog. Dalamud down
 
 ## Configuration appearance
 
-In Classic, open `/srelay` → **General** to select **Sentinel Modern**. In Modern, select **Theme** with the Palette icon in the left rail, then use the bottom **Use Classic Theme** action. Existing theme selections persist. The modern presentation comes from the exact `MarshalTitan.SentinelCore.UI` 0.3.1 package at Core tag `v0.3.1.0`. Its unified shell owns the custom header, non-stacking icon rail, motion, status pills, cards, switches, responsive rows, and reduced-motion behavior. Sentinel Relay carries no private copy of those shared components, and no separate Sentinel Core plugin is installed at runtime.
+Use **Theme** in the sidebar to choose Obsidian, Modern 2 or Classic. In Classic, open **General** to switch themes. Obsidian saves text size, sidebar labels and reduced motion. SentinelCore.UI ships with the plugin and requires no separate installation. The pinned version and SHA-256 hashes are in `sentinelcore-packages.json`.
 
 The successful test message is:
 
