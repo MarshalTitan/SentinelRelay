@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Configuration.cs" Link="Configuration.cs" />
+    <Compile Include="../../Core/HubSummary.cs" Link="Core/HubSummary.cs" />
     <Compile Include="../../Core/BoundedOrderedQueue.cs" Link="Core/BoundedOrderedQueue.cs" />
     <Compile Include="../../Core/ChannelPolicy.cs" Link="Core/ChannelPolicy.cs" />
     <Compile Include="../../Core/DuplicateMessageFilter.cs" Link="Core/DuplicateMessageFilter.cs" />

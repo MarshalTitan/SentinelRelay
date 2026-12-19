@@ -62,6 +62,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private string? lastRemoteScreenshotError;
     private bool disposed;
 
+    private Action? releaseSummary;
+
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration { ConfigurationTheme = Configuration.ObsidianTheme };
@@ -117,6 +119,34 @@ public sealed partial class Plugin : IDalamudPlugin
         if (configurationMigrated)
             SaveConfiguration();
         Log.Information("Sentinel Relay {Version} loaded in direct Discord webhook mode.", PluginVersion);
+        try
+        {
+            var summary = PluginInterface.GetIpcProvider<string>("Sentinel.SentinelRelay.Summary.v1");
+            summary.RegisterFunc(ReadSummary);
+            releaseSummary = summary.UnregisterFunc;
+        }
+        catch
+        {
+            Log.Warning("Optional Hub summary registration failed.");
+        }
+    }
+
+    private string ReadSummary()
+    {
+        try
+        {
+            if (disposed || !Framework.IsInFrameworkUpdateThread || !PlayerState.IsLoaded ||
+                activeProfile == null || activeIdentity == null || activeIdentity.ContentId == 0 ||
+                activeIdentity.ContentId != PlayerState.ContentId)
+                return "Waiting for character";
+
+            return HubSummary.Format(activeWebhookEndpoint != null, activeProfile.Paused,
+                activeProfile.EnabledInboundChannels?.Count ?? 0);
+        }
+        catch
+        {
+            return "Summary unavailable";
+        }
     }
 
     public Configuration Configuration { get; }
@@ -126,6 +156,9 @@ public sealed partial class Plugin : IDalamudPlugin
         if (disposed)
             return;
         disposed = true;
+        try { releaseSummary?.Invoke(); }
+        catch { Log.Warning("Optional Hub summary cleanup failed."); }
+        releaseSummary = null;
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainWindow;

@@ -11,6 +11,14 @@ await InboundChatRelayTests.Run();
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("Hub summary uses only aggregate settings and pause state", Sync(() =>
+    {
+        if (HubSummary.Format(true, false, 1) != "Webhook configured\n1 inbound channel" ||
+            HubSummary.Format(false, false, -3) != "No webhook\n0 inbound channels" ||
+            HubSummary.Format(true, true, 2) != "Relay paused\n2 inbound channels" ||
+            HubSummary.Format(true, false, int.MaxValue).Length > 160)
+            throw new Exception("Unsafe or unexpected dashboard values.");
+    })),
     ("all chat filters default off", Sync(FiltersAreOptIn)),
     ("Rewards / Hunt Results defaults off and is inbound-only", Sync(RewardsAreOptInAndInboundOnly)),
     ("reward classifier requires both system LogKind and reward text", Sync(RewardClassifierIsNarrow)),

@@ -1,3 +1,9 @@
+# Sentinel Relay 0.5.0.19
+
+Sentinel Hub can now show relay setup, pause status and the number of selected inbound channels. The summary excludes names, chat, credentials and channel details. Delivery settings and permissions are unchanged.
+
+---
+
 # Sentinel Relay 0.5.0.18
 
 The Dalamud installer and the packaged plugin now use the same Obsidian shield icon. This update preserves your settings and existing plugin behavior.
