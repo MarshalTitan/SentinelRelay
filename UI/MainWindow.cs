@@ -275,7 +275,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     public override void PreDraw()
     {
-        var theme = SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme());
+        var theme = SentinelThemeState<ConfigurationPage>.NormalizeTheme(Appearance.Resolve(getConfigurationTheme()));
         obsidian = theme == SentinelThemeKind.Obsidian;
         modernThemeActive = obsidian || theme == SentinelThemeKind.Modern;
 
@@ -573,19 +573,22 @@ public sealed partial class MainWindow : Window, IDisposable
                 "Use Classic Theme",
                 new Vector2(190f * ImGuiHelpers.GlobalScale, 0f),
                 ImGuiHelpers.GlobalScale))
+        {
+            Appearance.ChooseLocal((int)SentinelThemeKind.Classic);
             SelectTheme(SentinelThemeKind.Classic);
+        }
     }
 
     private void DrawStatus(CharacterIdentity? identity, CharacterProfile? profile)
     {
         var configured = getWebhookEndpoint() is not null;
         var color = profile?.Paused == true
-            ? new Vector4(0.95f, 0.72f, 0.2f, 1f)
+            ? Obsidian.Color(Obsidian.Gold)
             : relay.State == WebhookRelayState.Error
-                ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
+                ? Obsidian.Color(Obsidian.Danger)
                 : configured
-                    ? new Vector4(0.28f, 0.9f, 0.48f, 1f)
-                    : new Vector4(0.95f, 0.72f, 0.2f, 1f);
+                    ? SentinelThemePalette.Teal
+                    : Obsidian.Color(Obsidian.Gold);
         var status = profile?.Paused == true ? "PAUSED" : configured ? "READY" : "NOT CONFIGURED";
         ImGui.TextColored(color, status);
         ImGui.SameLine();
@@ -650,7 +653,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         if (profile.Paused)
         {
-            ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f),
+            ImGui.TextColored(Obsidian.Color(Obsidian.Danger),
                 "RELAY PAUSED — webhook delivery and Discord replies are stopped.");
             if (!obsidian && ImGui.Button("Resume Relay"))
                 setPaused(false);
@@ -669,7 +672,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void DrawThemeSelector()
     {
-        var selectedTheme = (int)SentinelThemeState<ConfigurationPage>.NormalizeTheme(getConfigurationTheme());
+        var selectedTheme = Appearance.Resolve(getConfigurationTheme());
         if (ObsidianStyle.SelectTheme(ref selectedTheme))
             SelectTheme((SentinelThemeKind)selectedTheme);
         if (obsidian)
@@ -678,7 +681,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void SelectTheme(SentinelThemeKind theme)
     {
-        if (!themeState.SelectTheme(theme))
+        if (!themeState.SelectTheme(theme) && getConfigurationTheme() == (int)theme)
             return;
 
         if (modernThemeActive
@@ -868,8 +871,8 @@ public sealed partial class MainWindow : Window, IDisposable
         if (!string.IsNullOrWhiteSpace(webhookFeedback))
         {
             var color = webhookFeedbackIsError
-                ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-                : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
+                ? Obsidian.Color(Obsidian.Danger)
+                : SentinelThemePalette.AccentStrong;
             ImGui.TextColored(color, webhookFeedback);
         }
 
@@ -937,8 +940,8 @@ public sealed partial class MainWindow : Window, IDisposable
         if (!string.IsNullOrWhiteSpace(keywordFeedback))
         {
             var color = keywordFeedbackIsError
-                ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-                : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
+                ? Obsidian.Color(Obsidian.Danger)
+                : SentinelThemePalette.AccentStrong;
             ImGui.TextColored(color, keywordFeedback);
         }
     }
@@ -1025,9 +1028,9 @@ public sealed partial class MainWindow : Window, IDisposable
         ImGui.TextUnformatted($"Last Screenshot Upload: {FormatTimestamp(profile.LastRemoteScreenshotSuccessUtc)}");
         ImGui.TextUnformatted($"Last Screenshot Size: {remoteScreenshotService.LastDimensions ?? "never"}");
         if (!string.IsNullOrWhiteSpace(remoteScreenshotService.LastError))
-            ImGui.TextColored(new Vector4(0.95f, 0.35f, 0.38f, 1f), $"Screenshot Error: {remoteScreenshotService.LastError}");
+            ImGui.TextColored(Obsidian.Color(Obsidian.Danger), $"Screenshot Error: {remoteScreenshotService.LastError}");
         if (!string.IsNullOrWhiteSpace(replyReader.LastError))
-            ImGui.TextColored(new Vector4(0.95f, 0.35f, 0.38f, 1f), $"Reader Error: {replyReader.LastError}");
+            ImGui.TextColored(Obsidian.Color(Obsidian.Danger), $"Reader Error: {replyReader.LastError}");
         ImGui.TextDisabled("Sentinel Relay never prints the bot token and never treats Discord text as an arbitrary FFXIV command.");
     }
 
@@ -1053,8 +1056,8 @@ public sealed partial class MainWindow : Window, IDisposable
             return;
 
         var color = replyFeedbackIsError
-            ? new Vector4(0.95f, 0.35f, 0.38f, 1f)
-            : obsidian ? Obsidian.Color(Obsidian.Mint) : new Vector4(0.35f, 0.85f, 1f, 1f);
+            ? Obsidian.Color(Obsidian.Danger)
+            : SentinelThemePalette.AccentStrong;
         ImGui.TextColored(color, replyFeedback);
     }
 

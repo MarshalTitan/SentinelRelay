@@ -61,6 +61,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private DateTime? lastAcceptedScreenshotUtc;
     private string? lastRemoteScreenshotError;
     private bool disposed;
+    private readonly IDisposable appearance;
 
     private Action? releaseSummary;
 
@@ -111,6 +112,7 @@ public sealed partial class Plugin : IDalamudPlugin
         {
             HelpMessage = "Open Sentinel Relay. Options: status, pause, resume, debug",
         });
+        appearance = SentinelCore.UI.Appearance.Attach(PluginInterface, "SentinelRelay");
         PluginInterface.UiBuilder.Draw += windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi += OpenMainWindow;
         PluginInterface.UiBuilder.OpenConfigUi += OpenMainWindow;
@@ -161,6 +163,7 @@ public sealed partial class Plugin : IDalamudPlugin
         releaseSummary = null;
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windows.Draw;
+        appearance.Dispose();
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainWindow;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenMainWindow;
         CommandManager.RemoveHandler(CommandName);
