@@ -7,6 +7,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Core/ActivityPolicy.cs" Link="Core/ActivityPolicy.cs" />
     <Compile Include="../../Configuration.cs" Link="Configuration.cs" />
     <Compile Include="../../Core/HubSummary.cs" Link="Core/HubSummary.cs" />
     <Compile Include="../../Core/BoundedOrderedQueue.cs" Link="Core/BoundedOrderedQueue.cs" />

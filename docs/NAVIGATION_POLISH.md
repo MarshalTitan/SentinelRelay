@@ -1,3 +1,15 @@
+# Sentinel Relay 0.5.0.21
+
+Activity summaries are off by default for each character. To opt in, save a Discord webhook, select categories in Activity and enable sending. Replacing the webhook turns activity sharing off again. You can change quiet hours, timing and formatting and preview sample output locally.
+
+Daily and seven-day summaries use observed counts from an updated Sentinel Hub. Choose the local hour and weekly day. Keep the client logged in and Relay active after that time on the scheduled day. The first report follows the next scheduled time. Each summary is queued at most once per date. A failed delivery may be skipped.
+
+Other categories use events from updated Goals, Workshop, Train, S Rank, Farms, Spoils and Inventory. Session reports count confirmed marks, logged maps or observed clears in each batch. Collection starts when sharing becomes active. A stop event, inactivity or a 30-minute batching limit closes the batch. Pausing, signing out, changing settings and entering quiet hours or Hub privacy discard unsent batches. Hub summaries reflect the selected calendar period including any earlier activity.
+
+This release includes SentinelCore 0.9.0.0. Hub backups contain appearance controls only. Diagnostics can open a local Rewind report. Existing keyword alerts, remote controls, chat and screenshot permissions remain independent of activity summaries.
+
+---
+
 # Sentinel Relay 0.5.0.19
 
 Sentinel Hub can now show relay setup, pause status and the number of selected inbound channels. The summary excludes names, chat, credentials and channel details. Delivery settings and permissions are unchanged.

@@ -17,6 +17,7 @@ public sealed partial class MainWindow
         new((int)ConfigurationPage.DiscordReplies, "Replies", ObsidianIcon.List),
         new((int)ConfigurationPage.Theme, "Theme", ObsidianIcon.Palette, true),
         new((int)ConfigurationPage.Debug, "Diagnostics", ObsidianIcon.Pulse),
+        new((int)ConfigurationPage.Activity, "Activity", ObsidianIcon.Calendar),
     ];
 
     private readonly Action<int> selectObsidianPage;
@@ -136,6 +137,7 @@ public sealed partial class MainWindow
             ConfigurationPage.DiscordWebhook => "Delivery settings",
             ConfigurationPage.DiscordReplies => "Connection and permissions",
             ConfigurationPage.Theme => "Window settings",
+            ConfigurationPage.Activity => "Discord summaries",
             _ => "Relay status",
         };
         var panel = c.At(2, top, c.Width - 4, c.Height - top - 8);

@@ -37,6 +37,10 @@ public sealed class CharacterProfile
 
     public bool Paused { get; set; }
 
+    public SentinelRelay.Core.ActivityPolicy Activity { get; set; } = new();
+    public int LastDailySummary { get; set; }
+    public int LastWeeklySummary { get; set; }
+
     // Privacy-first: every chat channel is off until the user selects it.
     public HashSet<RelayChatType> EnabledInboundChannels { get; set; } = [];
 

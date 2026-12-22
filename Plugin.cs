@@ -116,6 +116,7 @@ public sealed partial class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.Draw += windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi += OpenMainWindow;
         PluginInterface.UiBuilder.OpenConfigUi += OpenMainWindow;
+        AttachPlanning();
         Framework.Update += OnFrameworkUpdate;
         RefreshCharacter(force: true);
         if (configurationMigrated)
@@ -162,6 +163,9 @@ public sealed partial class Plugin : IDalamudPlugin
         catch { Log.Warning("Optional Hub summary cleanup failed."); }
         releaseSummary = null;
         Framework.Update -= OnFrameworkUpdate;
+        StopActivity();
+        try { activitySubscription?.Dispose(); } catch { }
+        planning?.Dispose();
         PluginInterface.UiBuilder.Draw -= windows.Draw;
         appearance.Dispose();
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainWindow;
@@ -177,7 +181,11 @@ public sealed partial class Plugin : IDalamudPlugin
         windows.RemoveAllWindows();
     }
 
-    public void SaveConfiguration() => PluginInterface.SavePluginConfig(Configuration);
+    public void SaveConfiguration()
+    {
+        if (activityGrant != activeProfile?.Activity || activeProfile?.Paused == true) StopActivity();
+        PluginInterface.SavePluginConfig(Configuration);
+    }
 
     private void SetConfigurationTheme(int theme)
     {
@@ -208,6 +216,7 @@ public sealed partial class Plugin : IDalamudPlugin
         {
             nextCharacterCheckUtc = now.AddMilliseconds(250);
             RefreshCharacter(force: false);
+            UpdateActivity(now);
         }
 
         ProcessOutboundQueue(now);
@@ -221,6 +230,7 @@ public sealed partial class Plugin : IDalamudPlugin
             return;
 
         srankRemoteSession.Clear();
+        StopActivity();
         webhookRelay.ClearQueue();
         discordReplyReader.Stop();
         remoteScreenshotService.Cancel();
@@ -303,6 +313,8 @@ public sealed partial class Plugin : IDalamudPlugin
             remoteScreenshotService.Cancel();
             lastAcceptedScreenshotUtc = null;
             activeProfile.ProtectedWebhookUrl = secretProtector.Protect(value.Trim());
+            StopActivity();
+            activeProfile.Activity = activeProfile.Activity with { Enabled = false };
             activeProfile.LastWebhookSuccessUtc = null;
             activeWebhookEndpoint = endpoint;
             webhookRelay.ClearQueue();
@@ -322,6 +334,8 @@ public sealed partial class Plugin : IDalamudPlugin
         if (activeProfile is null)
             return;
         srankRemoteSession.Clear();
+        StopActivity();
+        activeProfile.Activity = activeProfile.Activity with { Enabled = false };
         activeProfile.ProtectedWebhookUrl = string.Empty;
         activeProfile.LastWebhookSuccessUtc = null;
         activeWebhookEndpoint = null;
@@ -683,6 +697,7 @@ public sealed partial class Plugin : IDalamudPlugin
         activeProfile.Paused = paused;
         if (paused)
         {
+            StopActivity();
             webhookRelay.ClearQueue();
             discordReplyReader.Stop();
             remoteScreenshotService.Cancel();

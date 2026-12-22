@@ -51,6 +51,11 @@ public sealed partial class Configuration : IPluginConfiguration
             profile.EnabledInboundChannels ??= [];
             profile.EnabledOutboundChannels ??= [];
             profile.Keywords ??= [];
+            if (profile.Activity is not { Valid: true })
+            {
+                profile.Activity = new();
+                changed = true;
+            }
         }
 
         return changed;

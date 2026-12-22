@@ -4,12 +4,12 @@ param()
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'Prepare-NavigationCore.ps1')
 
-$expectedVersion = '0.8.0.1'
-$expectedUiHash = '98a9f6f8b871a7c4821a344f2893cb5b3f5c68bf4a7ddd276460971d623a9804'
-$expectedCoreHash = 'bd9381718cfb9922ca1b4dc3236230e815b0c3fced46198b37392af4edb30a0b'
-$packageRoot = '.packages/SentinelCore/v0.8.0.1'
-$uiPackage = Join-Path $packageRoot 'MarshalTitan.SentinelCore.UI.0.8.0.1.nupkg'
-$corePackage = Join-Path $packageRoot 'MarshalTitan.SentinelCore.0.8.0.1.nupkg'
+$expectedVersion = '0.9.0'
+$expectedUiHash = '35208b1eeee4224ab9d373f0921f32a16d5515cf0755071632b14f11a4c96c39'
+$expectedCoreHash = '760f7d10985ffa970e1016314da677a948e2686d2bd2ae6d0f2d11d02a5d5292'
+$packageRoot = '.packages/SentinelCore/v0.9.0'
+$uiPackage = Join-Path $packageRoot 'MarshalTitan.SentinelCore.UI.0.9.0.nupkg'
+$corePackage = Join-Path $packageRoot 'MarshalTitan.SentinelCore.0.9.0.nupkg'
 
 foreach ($package in @($uiPackage, $corePackage)) {
     if (-not (Test-Path -LiteralPath $package -PathType Leaf)) {
@@ -41,7 +41,7 @@ $lockedCore = $framework.'MarshalTitan.SentinelCore'
 if ($lockedUi.requested -ne "[$expectedVersion, $expectedVersion]" `
     -or $lockedUi.resolved -ne $expectedVersion `
     -or $lockedCore.resolved -ne $expectedVersion) {
-    throw 'packages.lock.json does not pin SentinelCore.UI and SentinelCore to 0.8.0.1.'
+    throw 'packages.lock.json does not pin SentinelCore.UI and SentinelCore to 0.9.0.'
 }
 
 Write-Host "Validated SentinelCore.UI $expectedVersion and vendored package SHA-256 $uiHash."

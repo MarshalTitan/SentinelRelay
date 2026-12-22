@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window, IDisposable
         DiscordReplies,
         Theme,
         Debug,
+        Activity,
     }
 
     private static readonly SentinelModernNavItem[] ModernPrimaryNavigation =
@@ -53,6 +54,10 @@ public sealed partial class MainWindow : Window, IDisposable
         new(nameof(ConfigurationPage.Debug), null, "Diagnostics")
         {
             DrawIcon = static context => DrawModernNavigationIcon(FontAwesomeIcon.Bug, context),
+        },
+        new(nameof(ConfigurationPage.Activity), null, "Activity summaries")
+        {
+            DrawIcon = static context => DrawModernNavigationIcon(FontAwesomeIcon.Bell, context),
         },
     ];
     private static readonly Vector2 ClassicMinimumWindowSize = new(620f, 520f);
@@ -418,6 +423,11 @@ public sealed partial class MainWindow : Window, IDisposable
             DrawDiscordReplies(identity, profile);
             ImGui.EndTabItem();
         }
+        if (ImGui.BeginTabItem("Activity"))
+        {
+            DrawActivity(profile);
+            ImGui.EndTabItem();
+        }
         if (ImGui.BeginTabItem("Debug"))
         {
             DrawDebug(identity, profile);
@@ -560,6 +570,7 @@ public sealed partial class MainWindow : Window, IDisposable
             case ConfigurationPage.DiscordWebhook: DrawWebhook(drawingIdentity, drawingProfile); break;
             case ConfigurationPage.DiscordReplies: DrawDiscordReplies(drawingIdentity, drawingProfile); break;
             case ConfigurationPage.Theme: DrawThemeSelector(); break;
+            case ConfigurationPage.Activity: DrawActivity(drawingProfile); break;
             case ConfigurationPage.Debug: DrawDebug(drawingIdentity, drawingProfile); break;
         }
     }
@@ -1171,8 +1182,13 @@ public sealed partial class MainWindow : Window, IDisposable
         }
     }
 
+    private bool rewindUnavailable;
+
     private void DrawDebug(CharacterIdentity? identity, CharacterProfile? profile)
     {
+        if (ImGui.Button("Report Issue"))
+            rewindUnavailable = !PlanningPort.Report(pluginInterface, "SentinelRelay");
+        if (rewindUnavailable) ImGui.TextWrapped("Enable Sentinel Rewind to preview a local issue report.");
         ImGui.TextUnformatted($"Delivery state: {relay.State}");
         ImGui.TextUnformatted($"Plugin version: {typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "unknown"}");
         ImGui.TextUnformatted($"Active character: {identity?.CharacterName ?? "none"}");

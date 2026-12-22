@@ -73,9 +73,9 @@ public sealed class WebhookRelayClient : IDisposable
         string characterKey,
         Uri endpoint,
         IReadOnlyList<DiscordWebhookPayload> payloads,
-        bool isTest = false)
+        bool isTest = false, CancellationToken permission = default)
     {
-        if (disposed || payloads.Count == 0)
+        if (disposed || payloads.Count == 0 || permission.IsCancellationRequested)
             return false;
 
         if (!queue.TryEnqueue(new QueuedWebhookDelivery(
@@ -83,7 +83,7 @@ public sealed class WebhookRelayClient : IDisposable
                 endpoint,
                 payloads,
                 DateTime.UtcNow,
-                isTest)))
+                isTest, permission)))
         {
             Interlocked.Increment(ref droppedCount);
             LastError = $"Discord queue is full ({QueueCapacity}); newest message was dropped.";
@@ -154,6 +154,7 @@ public sealed class WebhookRelayClient : IDisposable
                 await signal.WaitAsync(cancellationToken).ConfigureAwait(false);
                 while (queue.TryDequeue(out var delivery))
                 {
+                    if (delivery.Permission.IsCancellationRequested) continue;
                     var age = DateTime.UtcNow - delivery.CreatedAtUtc;
                     if (age >= MaximumAge)
                     {
@@ -164,7 +165,7 @@ public sealed class WebhookRelayClient : IDisposable
                     State = WebhookRelayState.Sending;
                     WebhookSendResult result;
                     int generation;
-                    using (var deliveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                    using (var deliveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, delivery.Permission))
                     {
                         lock (deliveryGate)
                         {
@@ -182,6 +183,11 @@ public sealed class WebhookRelayClient : IDisposable
                         }
                         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                         {
+                            if (delivery.Permission.IsCancellationRequested)
+                            {
+                                if (State == WebhookRelayState.Sending) State = WebhookRelayState.Ready;
+                                continue;
+                            }
                             Interlocked.Increment(ref droppedCount);
                             lock (deliveryGate)
                             {
@@ -256,5 +262,5 @@ public sealed class WebhookRelayClient : IDisposable
         Uri Endpoint,
         IReadOnlyList<DiscordWebhookPayload> Payloads,
         DateTime CreatedAtUtc,
-        bool IsTest);
+        bool IsTest, CancellationToken Permission);
 }

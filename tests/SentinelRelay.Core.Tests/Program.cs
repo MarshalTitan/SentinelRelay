@@ -19,6 +19,75 @@ var tests = new (string Name, Func<Task> Run)[]
             HubSummary.Format(true, false, int.MaxValue).Length > 160)
             throw new Exception("Unsafe or unexpected dashboard values.");
     })),
+    ("activity reporting stays off across migration and character changes", Sync(() =>
+    {
+        var config = JsonSerializer.Deserialize<Configuration>("""{"Version":5,"ConfigurationTheme":2,"CharacterProfiles":{"a":{"Paused":true}}}""")!;
+        config.NormalizeAndMigrate();
+        var a = config.CharacterProfiles["a"];
+        var b = config.GetOrCreateProfile("b", "Other", "Home");
+        Assert(a.Paused && !a.Activity.Enabled && !b.Activity.Enabled && config.ConfigurationTheme == 2, "changed legacy permissions");
+        a.Activity = new() { Enabled = true, Categories = ActivityCategory.Maps };
+        Assert(!b.Activity.Enabled && !b.Activity.Selected(ActivityCategory.Maps), "shared a grant");
+        var roundTrip = JsonSerializer.Deserialize<Configuration>(JsonSerializer.Serialize(config))!;
+        Assert(roundTrip.CharacterProfiles["a"].Activity == a.Activity, "lost a valid approval");
+        b.Activity = a.Activity with { QuietStart = 30 };
+        config.NormalizeAndMigrate();
+        Assert(!b.Activity.Enabled, "invalid grant did not fail closed");
+    })),
+    ("quiet hours, local dates and weekly eligibility", Sync(() =>
+    {
+        var p = new ActivityPolicy { Enabled = true, Quiet = true, Categories = ActivityCategory.Weekly | ActivityCategory.Daily };
+        var t = new DateTime(2026,12,20,21,0,0);
+        Assert(p.Due(t,true,0) && p.Due(t,false,0) && !p.Due(t,false,20261220), "date guard");
+        Assert(!p.Due(t.AddDays(1),true,0) && !p.Due(t.AddMinutes(-1),false,0), "incorrect reporting time");
+        Assert(!p.Allowed(t.AddHours(1)) && !p.Allowed(t.AddHours(10)) && p.Allowed(t.AddHours(11)), "quiet midnight or boundary");
+        Assert(!(p with { QuietEnd = 22 }).Allowed(t), "all day quiet");
+        Assert(!(p with { Enabled = false }).Allowed(t), "off sent");
+    })),
+    ("activity summaries use allowlisted counts and no mentions", Sync(() =>
+    {
+        var p = new ActivityPolicy { Enabled = true, Categories = ActivityCategory.Daily, Lines = true };
+        var t = new DateTime(2026,12,20,21,0,0);
+        const string json = """{"Minutes":64,"Deaths":-1,"Character":"private","Duties":3,"Hunts":"@everyone","Leves":0}""";
+        Assert(p.Totals(t,false,json) == "**Sentinel · Today**\nMinutes 64\nDuties 3", "unsafe payload");
+        Assert(p.Totals(t,true,json) == null && p.Totals(t,false,"{") == null && p.Totals(t,false,"[]") == null, "invalid totals");
+        Assert(p.Totals(t,false,"{}") == null && p.Totals(t,false,new string('x', 4096)) == null, "invented totals");
+    })),
+    ("session observations batch, undo and never mix categories", Sync(() =>
+    {
+        var p = new ActivityPolicy { Enabled = true, Categories = ActivityCategory.Maps | ActivityCategory.Hunts };
+        var t = new DateTime(2026,12,20,21,0,0);
+        var b = new ActivityBatch(p);
+        var delivery = new List<string>();
+        bool Send(string x) { delivery.Add(x); return true; }
+        b.Add(Observation.Error,2,t);
+        b.Add(Observation.Map,14,t);
+        b.Add(Observation.RemoveMap,14,t);
+        b.Add(Observation.A,3,t);
+        b.Add(Observation.A,3,t);
+        b.Add(Observation.S,2,t);
+        b.Flush(t.AddMinutes(1),t,Send);
+        Assert(delivery.Count == 0, "delivered too early");
+        b.Add(Observation.EndHunt,3,t);
+        b.Flush(t.AddMinutes(1),t,Send);
+        b.Flush(t.AddMinutes(6),t,Send);
+        Assert(delivery.Count == 1 && delivery[0].Contains("A ranks 2") && delivery[0].Contains("S ranks 1"), "incorrect credits");
+    })),
+    ("transient duplicates, retried enqueues and revocation", Sync(() =>
+    {
+        var p = new ActivityPolicy { Enabled = true, Categories = ActivityCategory.Errors | ActivityCategory.Production, Quiet = true };
+        var t = new DateTime(2026,12,20,21,0,0);
+        var b = new ActivityBatch(p);
+        b.Add(Observation.Error,2,t);
+        b.Add(Observation.Error,2,t.AddSeconds(1));
+        string sent = "";
+        b.Flush(t.AddSeconds(7),t,_ => false);
+        b.Flush(t.AddSeconds(9),t,x => {sent += x;return true;});
+        Assert(sent.EndsWith("Workflow errors 1"), "failed retry");
+        b.Add(Observation.Order,18,t);
+        b.Flush(t.AddMinutes(2),t.AddHours(1), _ => throw new Exception("sent while quiet"));
+        b.Flush(t.AddMinutes(3),t,_ => throw new Exception("replayed revoked batch"));
+    })),
     ("all chat filters default off", Sync(FiltersAreOptIn)),
     ("Rewards / Hunt Results defaults off and is inbound-only", Sync(RewardsAreOptInAndInboundOnly)),
     ("reward classifier requires both system LogKind and reward text", Sync(RewardClassifierIsNarrow)),
