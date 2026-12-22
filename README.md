@@ -61,7 +61,7 @@ See [SECURITY.md](SECURITY.md) for the complete review.
 
 ## Setup
 
-Version `0.5.0.5` is distributed through the live Sentinel catalog. Dalamud downloads and updates the plugin; there is no ZIP to extract, standalone program to launch, or hosted relay service to operate. The optional reply/control reader remains off until configured per character.
+Dalamud installs updates from the public Sentinel catalog. The optional reply and control reader stays off until configured for an individual character.
 
 1. Add `https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json` under **Dalamud Settings → Experimental → Custom Plugin Repositories** and save.
 2. Open `/xlplugins`, find **Sentinel Relay** under available plugins, and choose **Install**.
@@ -141,10 +141,13 @@ The command never enters `DiscordReplyCommandParser` or `GameChatSender`, cannot
 
 ## Building
 
+The stable 0.5 release line lives on [release-0.5](https://github.com/MarshalTitan/SentinelRelay/tree/release-0.5). The [main branch](https://github.com/MarshalTitan/SentinelRelay/tree/main) contains 0.6 development. To rebuild an installed version, open the [release tags](https://github.com/MarshalTitan/SentinelRelay/tags) and check out `v` followed by the four-part version shown in Dalamud. Use the dependency files and [validation workflow](.github/workflows/build.yml) from that tag.
+
 Sentinel Relay targets Dalamud API 15 and .NET 10. Outbound chat uses the current FFXIVClientStructs chat-shell interface and therefore still requires an in-game proof on every relevant game/API update.
 
 ```powershell
 $env:DALAMUD_HOME = "C:\path\to\Dalamud\dev"
+./.github/scripts/Validate-SentinelCore.ps1
 dotnet restore SentinelRelay.csproj --locked-mode
 dotnet run --project tests/SentinelRelay.Core.Tests/SentinelRelay.Core.Tests.csproj -c Release
 dotnet build SentinelRelay.csproj -c Release --no-restore
@@ -161,7 +164,7 @@ The installable package is written to `bin/Release/SentinelRelay/latest.zip`. Gi
 - [Troubleshooting](TROUBLESHOOTING.md)
 - [Live-test checklist](LIVE_TEST_CHECKLIST.md)
 
-Sentinel Relay is intended for the private/custom `MarshalTitan/Sentinel` Dalamud catalog. It is not affiliated with or endorsed by Square Enix, Discord, Dalamud, or XIVLauncher.
+Sentinel Relay is intended for the public `MarshalTitan/Sentinel` Dalamud catalog. It is not affiliated with or endorsed by Square Enix, Discord, Dalamud, or XIVLauncher.
 
 ## Relay remote capabilities
 
