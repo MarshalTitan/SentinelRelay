@@ -42,4 +42,30 @@
     <Compile Include="../../Services/DiscordRestMessageClient.cs" Link="Services/DiscordRestMessageClient.cs" />
     <Compile Include="../../Services/ScreenshotWebhookSender.cs" Link="Services/ScreenshotWebhookSender.cs" />
   </ItemGroup>
+  <!-- Local policy checks remain SDK-only. With the pinned packages and
+       API 15 installed, CI also draws the activity body on a headless ImGui context. -->
+  <PropertyGroup>
+    <GameLib>$(AppData)/XIVLauncher/addon/Hooks/dev/</GameLib>
+    <GameLib Condition="'$(DALAMUD_HOME)' != ''">$(DALAMUD_HOME)/</GameLib>
+    <ActivityUi Condition="Exists('$(GameLib)cimgui.dll') And Exists('../../.packages/SentinelCore/v0.9.0/MarshalTitan.SentinelCore.UI.0.9.0.nupkg')">true</ActivityUi>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ActivityUi)' == 'true'">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);ACTIVITY_UI_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ActivityUi)' == 'true'">
+    <Compile Remove="DalamudConfigurationStub.cs" />
+    <Compile Include="../../UI/MainWindow.Activity.cs" Link="UI/MainWindow.Activity.cs" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.0]" />
+    <Reference Include="Dalamud" HintPath="$(GameLib)Dalamud.dll" Private="true"/>
+    <Reference Include="Dalamud.Bindings.ImGui" HintPath="$(GameLib)Dalamud.Bindings.ImGui.dll" Private="true"/>
+    <Reference Include="FFXIVClientStructs" HintPath="$(GameLib)FFXIVClientStructs.dll" Private="true"/>
+    <Reference Include="InteropGenerator.Runtime" HintPath="$(GameLib)InteropGenerator.Runtime.dll" Private="true"/>
+    <Reference Include="Lumina" HintPath="$(GameLib)Lumina.dll" Private="true"/>
+    <Reference Include="Lumina.Excel" HintPath="$(GameLib)Lumina.Excel.dll" Private="true"/>
+    <Reference Include="Newtonsoft.Json" HintPath="$(GameLib)Newtonsoft.Json.dll" Private="true"/>
+    <None Include="$(GameLib)cimgui.dll" Link="cimgui.dll" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
 </Project>

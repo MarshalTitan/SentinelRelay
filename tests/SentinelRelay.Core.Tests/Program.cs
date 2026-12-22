@@ -6,6 +6,9 @@ using SentinelRelay.Core;
 using SentinelRelay.Models;
 using SentinelRelay.Services;
 
+#if ACTIVITY_UI_TEST
+SentinelRelay.UI.MainWindow.VerifyActivity();
+#endif
 SRankRemoteControlTests.Run();
 await InboundChatRelayTests.Run();
 
