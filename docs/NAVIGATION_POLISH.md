@@ -1,3 +1,7 @@
+# Sentinel Relay 0.5.0.22
+
+Choose **Prism / Liquid Crystal** in the window theme picker or apply it across plugins from Sentinel Hub. The blue-violet glass, bright text and cyan controls match the default Sentinel Prism finish. Your current appearance stays selected until you change it.
+
 # Sentinel Relay 0.5.0.21
 
 Activity summaries are off by default for each character. To opt in, save a Discord webhook, select categories in Activity and enable sending. Replacing the webhook turns activity sharing off again. You can change quiet hours, timing and formatting and preview sample output locally.
