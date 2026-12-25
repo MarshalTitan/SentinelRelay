@@ -73,6 +73,6 @@ The Android app now lives in `MarshalTitan/SentinelRemote`; use its matched sign
 - `429`: request budget exhausted. Back off; do not run a rapid retry loop.
 - `503 state_unavailable`: state is locked, unreadable or corrupt. Stop the host and inspect locally; there is no permissive fallback. Preserve the file for local repair; do not post it publicly.
 - `503 bridge_unavailable`: the slot is unbound, the character changed, the plugin is unavailable or mobile access is disabled. Check the local binding and Relay opt-in. Commands are never automatically retried.
-- Process lifetime, Relay availability, character/world/map, SRank and optional vnavmesh readiness are observed through the bound bridge. Profiles stays unknown. Missing Relay preserves clearly marked last-known state; disappearance is not a crash diagnosis. A registry label alone is never health evidence.
+- Process lifetime, Relay availability, character/world/map, SRank and optional MappingTheRealm 2.0 readiness are observed through the bound bridge. Profiles stays unknown. Missing Relay preserves clearly marked last-known state; disappearance is not a crash diagnosis. A registry label alone is never health evidence.
 
 State is stored under the current user's local application data, `Sentinel/Remote`, with owner-only permissions. It contains hashes and local grants, not Discord tokens, Square Enix passwords, OTP values or authenticator secrets. No diagnostic upload runs automatically.

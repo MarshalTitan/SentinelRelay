@@ -31,12 +31,25 @@ public sealed partial class Plugin
         uint territory = ClientState.TerritoryType;
         string? world = null;
         try { world = PlayerState.CurrentWorld.Value.Name.ToString(); } catch { }
-        bool? vnavmesh = null;
-        try { vnavmesh = PluginInterface.GetIpcSubscriber<bool>("vnavmesh.Nav.IsReady").InvokeFunc(); } catch { }
+        // Optional telemetry only. Keep the strict v1 bridge field for existing clients.
+        bool? navigationReady = null;
+        try
+        {
+            var provider = PluginInterface.InstalledPlugins.FirstOrDefault(p =>
+                p.InternalName == "MappingTheRealm" && p.IsLoaded && p.Version is { Major: >= 2 });
+            if (provider != null && PluginInterface.GetIpcSubscriber<int>("MappingTheRealm.ApiVersion").InvokeFunc() == 1)
+            {
+                var mesh = PluginInterface.GetIpcSubscriber<(uint Zone, bool Ground, bool Flight, bool Jumps, bool Building, float Progress)>(
+                    "MappingTheRealm.GetMeshStatus").InvokeFunc();
+                navigationReady = territory != 0 && mesh.Zone == territory && mesh.Ground &&
+                    PluginInterface.GetIpcSubscriber<bool>("MappingTheRealm.IsReady").InvokeFunc();
+            }
+        }
+        catch { /* An absent provider never blocks Relay. */ }
         var snapshot = new BridgeSnapshot(identity.CharacterKey, mobilePipe.GameEpoch, identity.CharacterName, world,
             territory, ResolveSRankTerritoryName(territory), DateTimeOffset.UtcNow,
             status.Status is null ? null : JsonSerializer.SerializeToElement(status.Status, BridgeWire.Json),
-            activeProfile.MobileRemoteControlEnabled, activeProfile.MobileRemoteScreenshotsEnabled, vnavmesh);
+            activeProfile.MobileRemoteControlEnabled, activeProfile.MobileRemoteScreenshotsEnabled, navigationReady);
         var rejection = BridgeWire.Reject(request, snapshot);
         if (rejection is not null) return new(false, rejection);
         if (validateOnly || request.Operation is "hello" or "srank.status") return new(true, "status", snapshot);

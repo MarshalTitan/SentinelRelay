@@ -66,7 +66,7 @@ For a second game on the same PC, register and bind a second slot, then grant th
 | Check | Expected |
 |---|---|
 | Pair and choose each PC/client | Correct actual character/world/map; separate clients never exchange status or actions. |
-| Status | FFXIV process and Relay availability, SRank state, heartbeat, territory/map and read-only vnavmesh readiness where supported. Profiles remains Unknown. Missing IPC is Unknown rather than ready. |
+| Status | FFXIV process and Relay availability, SRank state, heartbeat, territory/map and read-only MappingTheRealm 2.0 readiness where supported. Profiles remains Unknown. Missing IPC is Unknown rather than ready. |
 | Screenshot | Only the selected FFXIV client area; a local capture notice; no desktop fallback. Minimized/blank captures fail safely. Requests are spaced 15 seconds apart. |
 | Skip | Only the selected character uses the already supported Skip Current + Keep Queue operation. Observe queue preservation in game. |
 | Reset | First request asks for confirmation. Cancel does nothing; confirm within 30 seconds invokes existing Stop + Reset Through Ul'dah once. Confirm after expiry/reconnect/permission change fails. |
